@@ -2,6 +2,7 @@
 
 import csv
 import json
+import os
 from pathlib import Path
 from typing import Iterator
 
@@ -13,6 +14,17 @@ from .vendor_spec import MisfitTracker, check_row
 # structured `progress` column instead of just appending them to the raw log —
 # large datasets can take a while, and this is what drives the in-app progress bar.
 PROGRESS_MARKER = "@@PROGRESS@@"
+
+
+def _import_identity() -> dict:
+    fields = {
+        "contribution": os.environ.get("W4H_CONTRIBUTION_SLUG") or "w4h-sample-fitbit-csv-importer",
+        "import_from": "sample",
+    }
+    version = os.environ.get("W4H_CONTRIBUTION_VERSION")
+    if version:
+        fields["contribution_version"] = version
+    return fields
 
 
 def _count_csv_rows(csv_path: Path) -> int:
@@ -101,6 +113,7 @@ def import_signal(
             "description": description,
             "source_name": source_name,
             "source_url": source_url,
+            **_import_identity(),
             "rows": chunk,
         }
         if mode == "replace" and total_inserted == 0 and total_skipped == 0:
